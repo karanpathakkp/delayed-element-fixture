@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delayed element fixture</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 24px; background: #f6f7f9; color: #1d2330; }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 24px; color: #5b6475; font-size: 14px; }
+  .card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 16px; }
+  .label { font-size: 13px; color: #5b6475; margin-bottom: 8px; }
+  #status { font-size: 28px; font-weight: 700; padding: 16px; border-radius: 8px; text-align: center; }
+  #status[data-state="pending"] { background: #fff4d6; color: #8a6100; }
+  #status[data-state="ready"] { background: #dcf5e3; color: #156b33; }
+  #continue-btn { display: block; width: 100%; margin-top: 16px; padding: 14px; font-size: 18px; border: 0; border-radius: 8px; background: #2f6fed; color: #fff; }
+  #continue-btn[hidden] { display: none; }
+  #result { margin-top: 12px; font-size: 16px; text-align: center; min-height: 20px; }
+  .meta { font-size: 13px; color: #5b6475; }
+  #elapsed { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Delayed element fixture</h1>
+  <p class="sub">The status below changes <strong id="delay-text">15</strong> seconds after the page loads.</p>
+
+  <div class="card">
+    <div class="label">Order status</div>
+    <div id="status" data-state="pending">Processing</div>
+    <button id="continue-btn" type="button" hidden>Continue</button>
+    <div id="result"></div>
+  </div>
+
+  <div class="card meta">
+    Elapsed since load: <span id="elapsed">0.0</span>s<br>
+    Change at: <span id="change-at">15</span>s &middot; add <code>?delay=N</code> to the URL to change it<br>
+    <a href="" id="reload">Reload page (restarts timer)</a>
+  </div>
+</main>
+<script>
+  const params = new URLSearchParams(location.search);
+  const parsed = Number(params.get("delay"));
+  const delaySec = Number.isFinite(parsed) && parsed > 0 ? parsed : 15;
+  const start = performance.now();
+
+  document.getElementById("delay-text").textContent = delaySec;
+  document.getElementById("change-at").textContent = delaySec;
+
+  const status = document.getElementById("status");
+  const btn = document.getElementById("continue-btn");
+  const result = document.getElementById("result");
+  const elapsed = document.getElementById("elapsed");
+
+  const tick = setInterval(() => {
+    elapsed.textContent = ((performance.now() - start) / 1000).toFixed(1);
+  }, 100);
+
+  setTimeout(() => {
+    status.textContent = "Completed";
+    status.dataset.state = "ready";
+    btn.hidden = false;
+    console.log(`[fixture] status changed to Completed at ${((performance.now() - start) / 1000).toFixed(2)}s`);
+  }, delaySec * 1000);
+
+  btn.addEventListener("click", () => {
+    result.textContent = "Order confirmed";
+    clearInterval(tick);
+  });
+</script>
+</body>
+</html>
